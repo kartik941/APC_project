@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RateMate - Login</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <style>
+        .login-container {
+            max-width: 400px;
+            margin: 100px auto;
+            padding: 40px;
+            background: linear-gradient(180deg, #0d1226, var(--card));
+            border: 1px solid #1f2937;
+            border-radius: 16px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        
+        .login-container h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 32px;
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--text);
+            font-weight: 500;
+        }
+        
+        .form-group input {
+            width: 100%;
+            padding: 12px 16px;
+            background: var(--bg);
+            border: 1px solid #1f2937;
+            color: var(--text);
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.2s;
+        }
+        
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+        
+        .btn {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+            color: #031014;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 16px;
+            margin-bottom: 12px;
+            transition: transform 0.2s;
+        }
+        
+        .btn:hover {
+            transform: translateY(-1px);
+        }
+        
+        .btn.secondary {
+            background: #1f2937;
+            color: var(--text);
+            border: 1px solid #334155;
+        }
+        
+        .status {
+            text-align: center;
+            margin-top: 20px;
+            padding: 12px;
+            border-radius: 8px;
+            font-weight: 500;
+        }
+        
+        .status.error {
+            background: rgba(248, 113, 113, 0.1);
+            color: #f87171;
+            border: 1px solid rgba(248, 113, 113, 0.2);
+        }
+        
+        .status.success {
+            background: rgba(167, 243, 208, 0.1);
+            color: #a7f3d0;
+            border: 1px solid rgba(167, 243, 208, 0.2);
+        }
+        
+        .demo-info {
+            margin-top: 30px;
+            padding: 20px;
+            background: rgba(31, 41, 55, 0.5);
+            border-radius: 8px;
+            border: 1px solid #1f2937;
+        }
+        
+        .demo-info h3 {
+            margin: 0 0 12px 0;
+            color: var(--accent);
+            font-size: 16px;
+        }
+        
+        .demo-info p {
+            margin: 4px 0;
+            color: var(--muted);
+            font-size: 14px;
+        }
+        
+        .admin-link {
+            text-align: center;
+            margin-top: 20px;
+        }
+        
+        .admin-link a {
+            color: var(--accent-2);
+            text-decoration: none;
+            font-size: 14px;
+        }
+        
+        .admin-link a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <h1>RateMate</h1>
+        
+        <form id="loginForm">
+            <div class="form-group">
+                <label for="username">Username</label>
+                <input type="text" id="username" name="username" required />
+            </div>
+            
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" required />
+            </div>
+            
+            <button type="submit" class="btn">Login</button>
+        </form>
+        
+        <button id="showSignup" class="btn secondary">Create New Account</button>
+        
+        <div id="status" class="status" style="display: none;"></div>
+        
+        <div class="demo-info">
+            <h3>Demo Accounts</h3>
+            <p><strong>Regular Users:</strong></p>
+            <p>Username: alice | Password: password</p>
+            <p>Username: bob | Password: password</p>
+            <p><strong>Admin:</strong></p>
+            <p>Username: admin | Password: admin123</p>
+        </div>
+        
+        <div class="admin-link">
+            <a href="/admin-login.html">Admin Login</a>
+        </div>
+    </div>
+
+    <script>
+        const state = {
+            authHeader: null,
+            isSignup: false
+        };
+
+        function setStatus(text, isError = false) {
+            const statusEl = document.getElementById('status');
+            statusEl.textContent = text || '';
+            statusEl.className = `status ${isError ? 'error' : 'success'}`;
+            statusEl.style.display = text ? 'block' : 'none';
+        }
+
+        function basicAuthHeader(username, password) {
+            const token = btoa(`${username}:${password}`);
+            return `Basic ${token}`;
+        }
+
+        async function api(path, options = {}) {
+            const headers = options.headers || {};
+            if (state.authHeader) headers['Authorization'] = state.authHeader;
+            headers['Content-Type'] = 'application/json';
+            const res = await fetch(path, { ...options, headers });
+            if (!res.ok) {
+                const text = await res.text();
+                throw new Error(`${res.status} ${res.statusText}: ${text}`);
+            }
+            const ct = res.headers.get('content-type') || '';
+            return ct.includes('application/json') ? res.json() : res.text();
+        }
+
+        function setupAuth() {
+            const loginForm = document.getElementById('loginForm');
+            const showSignupBtn = document.getElementById('showSignup');
+            
+            loginForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const username = document.getElementById('username').value.trim();
+                const password = document.getElementById('password').value;
+                
+                if (!username || !password) {
+                    setStatus('Please fill in all fields', true);
+                    return;
+                }
+                
+                try {
+                    // Use the new login endpoint to verify credentials
+                    const response = await fetch('/api/public/login', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ username, password })
+                    });
+                    
+                    if (!response.ok) {
+                        const errorText = await response.text();
+                        throw new Error(errorText || 'Login failed');
+                    }
+                    
+                    const userData = await response.json();
+                    
+                    // Create auth header for future API calls
+                    state.authHeader = basicAuthHeader(username, password);
+                    
+                    setStatus(`Welcome back, ${username}! Redirecting...`);
+                    
+                    // Store auth header in sessionStorage for the main app
+                    sessionStorage.setItem('authHeader', state.authHeader);
+                    sessionStorage.setItem('username', username);
+                    
+                    // Redirect to main app after a short delay
+                    setTimeout(() => {
+                        window.location.href = '/index.html';
+                    }, 1500);
+                } catch (err) {
+                    state.authHeader = null;
+                    setStatus('Login failed: ' + err.message, true);
+                }
+            });
+            
+            showSignupBtn.addEventListener('click', async () => {
+                const username = document.getElementById('username').value.trim();
+                const password = document.getElementById('password').value;
+                
+                if (!username || !password) {
+                    setStatus('Please fill in all fields', true);
+                    return;
+                }
+                
+                try {
+                    // Register the user
+                    const registerResponse = await fetch('/api/public/register', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ username, password })
+                    });
+                    
+                    if (!registerResponse.ok) {
+                        const errorText = await registerResponse.text();
+                        throw new Error(errorText || 'Registration failed');
+                    }
+                    
+                    // Auto-login after successful registration
+                    const loginResponse = await fetch('/api/public/login', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ username, password })
+                    });
+                    
+                    if (!loginResponse.ok) {
+                        throw new Error('Registration successful but auto-login failed');
+                    }
+                    
+                    const userData = await loginResponse.json();
+                    state.authHeader = basicAuthHeader(username, password);
+                    
+                    setStatus(`Account created successfully! Welcome, ${username}! Redirecting...`);
+                    
+                    // Store auth header in sessionStorage for the main app
+                    sessionStorage.setItem('authHeader', state.authHeader);
+                    sessionStorage.setItem('username', username);
+                    
+                    // Redirect to main app after a short delay
+                    setTimeout(() => {
+                        window.location.href = '/index.html';
+                    }, 1500);
+                } catch (err) {
+                    setStatus(err.message, true);
+                }
+            });
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            setupAuth();
+        });
+    </script>
+</body>
+</html>

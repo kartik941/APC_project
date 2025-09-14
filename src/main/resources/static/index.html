@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RateMate</title>
+    <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>RateMate</h1>
+            <div class="auth">
+                <span id="welcomeUser"></span>
+                <button id="logoutBtn" class="btn secondary">Logout</button>
+                <span id="authStatus"></span>
+            </div>
+        </header>
+
+        <main>
+            <section>
+                <h2>Items</h2>
+                <div id="items" class="cards"></div>
+            </section>
+
+            <section>
+                <h2>Recommendations</h2>
+                <button id="loadRecsBtn">Load Recommendations</button>
+                <div id="recs" class="cards"></div>
+            </section>
+        </main>
+
+        <footer>
+            <small>Welcome to RateMate! Rate your favorite movies and books.</small>
+        </footer>
+    </div>
+
+    <script src="/app.js"></script>
+</body>
+</html>
+
+
